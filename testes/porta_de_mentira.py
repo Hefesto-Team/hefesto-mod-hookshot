@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import shutil
 import tempfile
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -83,7 +84,8 @@ def rodar_com_a_porta(tmp_path: Path, monkeypatch: Any,
     import servidor
 
     porta = PortaDeMentira(controles)
-    caminho = Path(tempfile.mkdtemp(prefix="hk")) / "p.sock"
+    pasta = Path(tempfile.mkdtemp(prefix="hk"))
+    caminho = pasta / "p.sock"
     monkeypatch.setenv("HEFESTO_MOD_SOCKET", str(caminho))
     monkeypatch.setenv("HEFESTO_MOD_FICHA", "ficha")
     if dados is not None:
@@ -103,5 +105,8 @@ def rodar_com_a_porta(tmp_path: Path, monkeypatch: Any,
             await asyncio.gather(tarefa, return_exceptions=True)
             aberto.close()
 
-    asyncio.run(tudo())
+    try:
+        asyncio.run(tudo())
+    finally:
+        shutil.rmtree(pasta, ignore_errors=True)
     return porta

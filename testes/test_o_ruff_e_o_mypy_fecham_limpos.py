@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -21,13 +22,15 @@ def _ferramenta(nome: str) -> str:
 
 
 def test_o_ruff_fecha_limpo() -> None:
-    feito = subprocess.run([_ferramenta("ruff"), "check", *ALVOS], cwd=RAIZ,
-                           capture_output=True, text=True, check=False)
+    with tempfile.TemporaryDirectory(prefix="rf") as cache:
+        feito = subprocess.run([_ferramenta("ruff"), "check", "--cache-dir", cache, *ALVOS],
+                               cwd=RAIZ, capture_output=True, text=True, check=False)
     assert feito.returncode == 0, feito.stdout
 
 
 def test_o_mypy_fecha_limpo() -> None:
     ambiente = {**os.environ, "MYPYPATH": "testes"}
-    feito = subprocess.run([_ferramenta("mypy"), *ALVOS], cwd=RAIZ, env=ambiente,
-                           capture_output=True, text=True, check=False)
+    with tempfile.TemporaryDirectory(prefix="mp") as cache:
+        feito = subprocess.run([_ferramenta("mypy"), "--cache-dir", cache, *ALVOS], cwd=RAIZ,
+                               env=ambiente, capture_output=True, text=True, check=False)
     assert feito.returncode == 0, feito.stdout

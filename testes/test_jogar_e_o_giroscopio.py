@@ -132,32 +132,81 @@ def test_o_giroscopio_espera_o_modo_da_extensao_e_volta_a_pedir_quando_ele_acend
     assert porta.de("mira.ligada") == [desligado, desligado, desligado, ligado]
 
 
+async def _desligar_todos_pela_porta(mod_id: str, uniqs: list[str]) -> tuple[bool, set[str]]:
+    import os
+    import tempfile
+
+    from hefesto_dualsense4unix.core.events import EventBus
+    from hefesto_dualsense4unix.core.roteador_de_movimento import PESO_DA_MIRA
+    from hefesto_dualsense4unix.mods.porta import Porta as PortaDoHefesto
+
+    async def escritor(_metodo: str, _params: dict[str, Any]) -> Any:
+        return {"status": "ok"}
+
+    with tempfile.TemporaryDirectory(prefix="gi") as pasta:
+        caminho = Path(pasta) / "p.sock"
+        porta = PortaDoHefesto(caminho, EventBus(), escritor=escritor,
+                               o_jogo_escreve=lambda _u, _c: False,
+                               uniq_do_posto=lambda: MESA_MISTA[0]["uniq"],
+                               abrir_o_jogo=lambda _m, _a: "unidade")
+        await porta.iniciar()
+        porta.registrar("ficha", mod_id, os.getpid(), ["escrever:mira"])
+        leitor, escritor_do_socket = await asyncio.open_unix_connection(str(caminho))
+        try:
+            respostas: list[dict[str, Any]] = []
+            for n, (metodo, params) in enumerate((
+                    ("mod.ola", {"ficha": "ficha"}),
+                    ("mira.ligada", {"uniq": "todos", "ligada": False})), 1):
+                escritor_do_socket.write(json.dumps({
+                    "jsonrpc": "2.0", "id": n, "method": metodo, "params": params}).encode()
+                    + b"\n")
+                await escritor_do_socket.drain()
+                respostas.append(json.loads(await leitor.readline()))
+            desligados = {u for u in uniqs if PESO_DA_MIRA.desligado(u)}
+        finally:
+            escritor_do_socket.close()
+            await porta.parar()
+        return "result" in respostas[1], desligados
+
+
 def test_o_perfil_do_jogo_acende_o_modo_e_a_guarda_do_hefesto_deixa_os_quatro(
-        monkeypatch: pytest.MonkeyPatch) -> None:
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     pytest.importorskip("hefesto_dualsense4unix")
     from types import SimpleNamespace
 
-    from hefesto_dualsense4unix.core.virtual_motion import chave_de_sensor
+    from hefesto_dualsense4unix.core.events import EventBus
+    from hefesto_dualsense4unix.core.roteador_de_movimento import PESO_DA_MIRA
     from hefesto_dualsense4unix.daemon.subsystems import tato_vivo
     from hefesto_dualsense4unix.mods.manifesto import ler_manifesto
-    from hefesto_dualsense4unix.mods.porta import Porta as PortaDoHefesto
-    from hefesto_dualsense4unix.profiles.schema import modo_que_vale
+    from hefesto_dualsense4unix.utils.xdg_paths import profiles_dir
 
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     perfil = json.loads((RAIZ / "perfis" / "hookshot.json").read_text(encoding="utf-8"))
     assert ["02"] in [m.abas for m in ler_manifesto(RAIZ).modos_de_aba]
+    pasta = profiles_dir()
+    pasta.mkdir(parents=True, exist_ok=True)
+    uniqs = [c["uniq"] for c in MESA_MISTA]
 
-    def no_modo(perfil_lido: dict[str, Any], vivas: frozenset[str], mod_id: str) -> set[str]:
-        monkeypatch.setattr(tato_vivo, "_MODO_DA_ABA_DITO", {c["uniq"]: {
-            "uniq": c["uniq"], "jogador": c["jogador"], "secoes": {
-                s: modo_que_vale(m, vivas) or m
-                for s, m in tato_vivo.secoes_do_perfil(perfil_lido, c["uniq"]).items()}}
-            for c in MESA_MISTA})
-        sessao: Any = SimpleNamespace(mod_id=mod_id)
-        return set(PortaDoHefesto._no_modo_da_extensao(sessao))
+    def desligados(perfil_lido: dict[str, Any], vivas: frozenset[str],
+                   mod_id: str) -> tuple[bool, set[str]]:
+        (pasta / "hookshot.json").write_text(json.dumps(perfil_lido), encoding="utf-8")
+        daemon = SimpleNamespace(
+            bus=EventBus(), store=SimpleNamespace(active_profile="Hookshot"),
+            controller=SimpleNamespace(primary_uniq=uniqs[0]),
+            _coop_manager=SimpleNamespace(_players={u: SimpleNamespace(reader=None)
+                                                    for u in uniqs[1:]}))
+        tato_vivo.receita_ativa(daemon)
+        tato_vivo.publicar_o_modo_da_aba(daemon, vivas)
+        PESO_DA_MIRA.religar_de(mod_id)
+        try:
+            return asyncio.run(_desligar_todos_pela_porta(mod_id, uniqs))
+        finally:
+            PESO_DA_MIRA.religar_de(mod_id)
+            tato_vivo.publicar_o_modo_da_aba(daemon, frozenset())
 
-    quatro = {chave_de_sensor(c["uniq"]) for c in MESA_MISTA}
-    assert no_modo(perfil, frozenset({"hookshot"}), "hookshot") == quatro
-    assert no_modo(perfil, frozenset(), "hookshot") == set()
-    assert no_modo(perfil, frozenset({"hookshot", "outra"}), "outra") == set()
+    assert desligados(perfil, frozenset({"hookshot"}), "hookshot") == (True, set(uniqs))
+    assert desligados(perfil, frozenset(), "hookshot") == (False, set())
+    assert desligados(perfil, frozenset({"hookshot", "outra"}), "outra") == (False, set())
     sem_modo = {k: v for k, v in perfil.items() if k != "controles_modo"}
-    assert no_modo(sem_modo, frozenset({"hookshot"}), "hookshot") == set()
+    assert desligados(sem_modo, frozenset({"hookshot"}), "hookshot") == (False, set())

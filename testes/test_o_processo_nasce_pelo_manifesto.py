@@ -20,7 +20,8 @@ def test_o_processo_do_manifesto_nasce_fora_da_pasta_e_fala_com_o_hefesto(tmp_pa
     assert achado, f"falta o {executar[0]} no PATH"
     comando = [achado, *(str(RAIZ / a) if (RAIZ / a).is_file() else a for a in executar[1:])]
     porta = PortaDeMentira()
-    caminho = Path(tempfile.mkdtemp(prefix="hk")) / "p.sock"
+    pasta = Path(tempfile.mkdtemp(prefix="hk"))
+    caminho = pasta / "p.sock"
     dados = tmp_path / "dados"
     dados.mkdir()
     ambiente = {
@@ -46,7 +47,10 @@ def test_o_processo_do_manifesto_nasce_fora_da_pasta_e_fala_com_o_hefesto(tmp_pa
             aberto.close()
         return processo.returncode or 0, saida
 
-    codigo, saida = asyncio.run(tudo())
+    try:
+        codigo, saida = asyncio.run(tudo())
+    finally:
+        shutil.rmtree(pasta, ignore_errors=True)
     assert porta.de("mod.ola"), saida.decode(errors="replace")
     assert porta.de("acessorios.estado"), saida.decode(errors="replace")
     assert codigo == 0, saida.decode(errors="replace")
