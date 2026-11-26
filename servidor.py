@@ -9,7 +9,8 @@ import signal
 import sys
 import tempfile
 import time
-from collections.abc import Callable
+import traceback
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
@@ -170,6 +171,14 @@ class Extensao:
     async def publicar(self) -> None:
         await self.porta.pedir("acessorios.estado", self.estado())
 
+    async def _mostrar(self) -> None:
+        """Entrega o estado à janela sem derrubar quem a chamou: a recusa e a espera sem resposta
+        viram uma linha no diário (a porta que fechou segue pelo ``porta.fechou``)."""
+        try:
+            await self.publicar()
+        except (RecusaDaPorta, asyncio.TimeoutError) as exc:
+            diario(f"acessorios.estado: {exc}")
+
     def _uniq_de(self, alvo: object) -> str | None:
         return next((str(c["uniq"]) for c in self.controles
                      if janela.ident(str(c["uniq"])) == alvo), None)
@@ -239,7 +248,7 @@ class Extensao:
                                     else str(exc))
         except asyncio.TimeoutError:
             self.recusa_do_jogar = "O Hefesto não respondeu"
-        await self.publicar()
+        await self._mostrar()
 
     async def entregar_o_jogo(self) -> None:
         try:
@@ -266,19 +275,29 @@ class Extensao:
             return
         uniq = self._uniq_de(alvo)
         if uniq is None or not isinstance(acao, str) or acao not in janela.PADRAO:
-            await self.publicar()
+            await self._mostrar()
             return
         escolha = janela.escolha_de(self.escolhas, str(alvo))
         if acao == "luz" and valor == escolha["luz"]:
             valor = None
         if not janela.valida(acao, valor):
-            await self.publicar()
+            await self._mostrar()
             return
+        antes = self.escolhas.get(str(alvo))
         escolha[acao] = valor
         self.escolhas[str(alvo)] = escolha
-        self._gravar_as_escolhas()
+        try:
+            self._gravar_as_escolhas()
+        except OSError as exc:
+            diario(f"{ESCOLHAS}: não gravou ({exc}); a escolha não vale")
+            if antes is None:
+                self.escolhas.pop(str(alvo), None)
+            else:
+                self.escolhas[str(alvo)] = antes
+            await self._mostrar()
+            return
         await self.aplicar(uniq)
-        await self.publicar()
+        await self._mostrar()
 
     async def o_perfil_trocou(self, dados: dict[str, Any]) -> None:
         agora = janela.em_cena(dados)
@@ -361,6 +380,7 @@ async def rodar(ao_nascer: Callable[[Extensao], None] | None = None) -> int:
         ao_nascer(extensao)
 
     fim = asyncio.Event()
+    codigo = 0
     laco = asyncio.get_running_loop()
     for sinal in (signal.SIGTERM, signal.SIGINT):
         with contextlib.suppress(NotImplementedError, RuntimeError):
@@ -369,9 +389,23 @@ async def rodar(ao_nascer: Callable[[Extensao], None] | None = None) -> int:
     async def ouvir_a_porta() -> None:
         while await extensao.ao_evento(await porta.eventos.get()):
             pass
-        fim.set()
 
-    tarefas = [asyncio.create_task(t) for t in (ouvir_a_porta(), extensao.voltas())]
+    async def vigiada(nome: str, laco_da_extensao: Awaitable[None]) -> None:
+        """O laço que cai arma o fim com saída diferente de zero e deixa o traceback no diário: o
+        processo sai e o Hefesto o relança, em vez de seguir vivo e surdo com a luz presa. A porta
+        que fechou encerra em silêncio (quem a fechou é o Hefesto)."""
+        nonlocal codigo
+        try:
+            await laco_da_extensao
+        except Exception:  # noqa: BLE001
+            if not porta.fechada:
+                codigo = 1
+                diario(f"o laço «{nome}» caiu:\n{traceback.format_exc()}")
+        finally:
+            fim.set()
+
+    tarefas = [asyncio.create_task(vigiada(nome, t)) for nome, t in (
+        ("porta", ouvir_a_porta()), ("voltas", extensao.voltas()))]
     try:
         await fim.wait()
     finally:
@@ -381,7 +415,7 @@ async def rodar(ao_nascer: Callable[[Extensao], None] | None = None) -> int:
             tarefa.cancel()
         await asyncio.gather(*tarefas, return_exceptions=True)
         porta.fechar()
-    return 0
+    return codigo
 
 
 def main() -> int:

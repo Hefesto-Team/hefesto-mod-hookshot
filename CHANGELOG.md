@@ -1,5 +1,12 @@
 # Mudanças
 
+## Na próxima versão
+
+- A extensão que falha num clique não fica viva e surda com a luz presa. A gravação das escolhas que
+  falha (pasta sem escrita, disco cheio) vira uma linha no diário e a escolha não vale: a janela volta ao
+  que está gravado e o «Jogar» segue respondendo. O laço que cai deixa o traceback no diário e o processo
+  sai com código diferente de zero, para o Hefesto relançá-lo, soltando a luz e o gatilho.
+
 ## 1.2.0 (14/11/2026)
 
 - O botão «Jogar» da janela abre o jogo pelo Hefesto (`lancador.abrir`), com o ambiente e o perfil
