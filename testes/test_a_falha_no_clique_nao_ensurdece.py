@@ -9,6 +9,9 @@ jogo em cena a luz e o gatilho firme ficavam no controle ao sair do jogo.
 Agora a gravação que falha vira uma linha no diário e o clique não vale (a janela volta ao que
 está gravado); o laço que cai arma o fim com saída diferente de zero e deixa o traceback no diário,
 e o processo sai para o Hefesto o relançar.
+
+Decisão D-2511-A-EXTENSAO-QUE-CAI-SAI-COM-FALHA-E-O-HEFESTO-A-RELANCA: saída 1 com o traceback no
+diário; a porta que fechou encerra em silêncio.
 """
 from __future__ import annotations
 
@@ -32,7 +35,7 @@ ALVO = janela.ident(AZUL)
 
 
 def _clicar(luz: str) -> dict[str, Any]:
-    return {"mod": "hookshot", "acao": "luz", "alvo": ALVO, "valor": luz}
+    return {"mod": "hookshot", "acao": "luz", "alvo": ALVO, "valor": luz}  # (noqa-acento): chave do contrato
 
 
 def test_a_gravacao_que_falha_nao_tira_a_luz_do_perfil_seguinte(
@@ -71,7 +74,7 @@ def test_o_jogar_responde_depois_da_gravacao_que_falhou(
         shutil.rmtree(dados)
         await porta.evento("extensao.acao", _clicar("zora"))
         await ate(lambda: len(porta.de("acessorios.estado")) >= 2)
-        await porta.evento("extensao.acao", {"mod": "hookshot", "acao": janela.ACAO_DE_JOGAR})
+        await porta.evento("extensao.acao", {"mod": "hookshot", "acao": janela.ACAO_DE_JOGAR})  # (noqa-acento): chave do contrato
         await ate(lambda: bool(porta.de("lancador.abrir")))
 
     rodar_com_a_porta(tmp_path, monkeypatch, corpo, dados=dados)
