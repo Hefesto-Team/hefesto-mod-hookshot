@@ -1,18 +1,3 @@
-"""A extensão que falha num clique não fica surda com a luz presa.
-
-Medido em 19/11/2026, com a porta de mentira e a pasta de dados sem escrita durante um clique na
-Luz: o processo seguia vivo, o ``em_cena`` não mudava no ``perfil.trocou`` seguinte, nenhum pedido
-saía depois da falha e o «Jogar» parava de responder. O ``ouvir_a_porta`` não tinha ``try/finally``
-e ``rodar`` só esperava o ``fim``: a tarefa morta ficava na lista, sem aviso no diário, e com o
-jogo em cena a luz e o gatilho firme ficavam no controle ao sair do jogo.
-
-Agora a gravação que falha vira uma linha no diário e o clique não vale (a janela volta ao que
-está gravado); o laço que cai arma o fim com saída diferente de zero e deixa o traceback no diário,
-e o processo sai para o Hefesto o relançar.
-
-Decisão D-2511-A-EXTENSAO-QUE-CAI-SAI-COM-FALHA-E-O-HEFESTO-A-RELANCA: saída 1 com o traceback no
-diário; a porta que fechou encerra em silêncio.
-"""
 from __future__ import annotations
 
 import asyncio
@@ -35,7 +20,7 @@ ALVO = janela.ident(AZUL)
 
 
 def _clicar(luz: str) -> dict[str, Any]:
-    return {"mod": "hookshot", "acao": "luz", "alvo": ALVO, "valor": luz}  # (noqa-acento): chave do contrato
+    return {"mod": "hookshot", "acao": "luz", "alvo": ALVO, "valor": luz}
 
 
 def test_a_gravacao_que_falha_nao_tira_a_luz_do_perfil_seguinte(
@@ -74,7 +59,7 @@ def test_o_jogar_responde_depois_da_gravacao_que_falhou(
         shutil.rmtree(dados)
         await porta.evento("extensao.acao", _clicar("zora"))
         await ate(lambda: len(porta.de("acessorios.estado")) >= 2)
-        await porta.evento("extensao.acao", {"mod": "hookshot", "acao": janela.ACAO_DE_JOGAR})  # (noqa-acento): chave do contrato
+        await porta.evento("extensao.acao", {"mod": "hookshot", "acao": janela.ACAO_DE_JOGAR})
         await ate(lambda: bool(porta.de("lancador.abrir")))
 
     rodar_com_a_porta(tmp_path, monkeypatch, corpo, dados=dados)
@@ -82,8 +67,6 @@ def test_o_jogar_responde_depois_da_gravacao_que_falhou(
 
 def _sair_com(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
               derrubar: Any) -> tuple[int | None, float]:
-    """Roda ``servidor.rodar`` contra a porta de mentira, manda o evento que ``derrubar`` faz
-    levantar e devolve o código de saída e o tempo até ele (``None``: o processo seguiu vivo)."""
     porta = PortaDeMentira(MESA_MISTA)
     pasta = Path(tempfile.mkdtemp(prefix="hk"))
     caminho = pasta / "p.sock"

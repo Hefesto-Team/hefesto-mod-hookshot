@@ -46,7 +46,7 @@ def test_as_abas_sao_jogo_controles_e_dump() -> None:
 
 def _rotulos_da_janela() -> list[str]:
     estado = janela.estado(MESA_MISTA, {}, COMPILADO)
-    rotulos: list[str] = [o["rotulo"] for o in _bruto()["opcoes"]]  # (noqa-acento): chave
+    rotulos: list[str] = [o["rotulo"] for o in _bruto()["opcoes"]]
     rotulos += [c["rotulo"] for c in estado["aparelhos"][0]["controles"]]
     rotulos += [o["rotulo"] for c in estado["aparelhos"][0]["controles"]
                 for o in c.get("opcoes", [])]
@@ -67,7 +67,7 @@ def test_a_explicacao_mora_na_dica() -> None:
     estado = janela.estado(MESA_MISTA, {}, COMPILADO)
     assert all(c.get("dica") for c in estado["aparelhos"][0]["controles"])
     assert all(c["motivo"] for c in estado["conexoes"])
-    assert all(len(o.get("dica", "")) <= 120 for o in _bruto()["opcoes"])  # (noqa-acento)
+    assert all(len(o.get("dica", "")) <= 120 for o in _bruto()["opcoes"])
 
 
 @pytest.mark.parametrize("retrato, hookshot, jogo", [

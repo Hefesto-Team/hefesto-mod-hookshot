@@ -172,8 +172,6 @@ class Extensao:
         await self.porta.pedir("acessorios.estado", self.estado())
 
     async def _mostrar(self) -> None:
-        """Entrega o estado à janela sem derrubar quem a chamou: a recusa e a espera sem resposta
-        viram uma linha no diário (a porta que fechou segue pelo ``porta.fechou``)."""
         try:
             await self.publicar()
         except (RecusaDaPorta, asyncio.TimeoutError) as exc:
@@ -391,9 +389,6 @@ async def rodar(ao_nascer: Callable[[Extensao], None] | None = None) -> int:
             pass
 
     async def vigiada(nome: str, laco_da_extensao: Awaitable[None]) -> None:
-        """O laço que cai arma o fim com saída diferente de zero e deixa o traceback no diário: o
-        processo sai e o Hefesto o relança, em vez de seguir vivo e surdo com a luz presa. A porta
-        que fechou encerra em silêncio (quem a fechou é o Hefesto)."""
         nonlocal codigo
         try:
             await laco_da_extensao
