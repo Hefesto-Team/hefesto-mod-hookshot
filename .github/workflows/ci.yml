@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Dependências do Hefesto e dos testes
-        run: python -m pip install pytest pydantic structlog PyYAML platformdirs filelock numpy ruff==0.16.10 mypy==2.3.1
+        run: python -m pip install evdev pytest pydantic structlog PyYAML platformdirs filelock numpy ruff==0.16.10 mypy==2.3.1
       - name: Testes da extensão contra o Hefesto do main
         working-directory: extensao
         env:
