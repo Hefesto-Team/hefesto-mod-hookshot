@@ -1,11 +1,11 @@
 # Mudanças
 
-## Na próxima versão
+## 1.3.0 (13/12/2026)
 
-- A extensão que falha num clique não fica viva e surda com a luz presa. A gravação das escolhas que
-  falha (pasta sem escrita, disco cheio) vira uma linha no diário e a escolha não vale: a janela volta ao
-  que está gravado e o «Jogar» segue respondendo. O laço que cai deixa o traceback no diário e o processo
-  sai com código diferente de zero, para o Hefesto relançá-lo, soltando a luz e o gatilho.
+- O «Remover» da aba desfaz o preparo: saem o comando, o atalho, o perfil e os botões do `hookshot_options.ini`. O que você mudou depois fica. Se algo falha, a extensão continua instalada e desligada, e diz o motivo.
+- A extensão fecha direito mesmo quando é parada enquanto ainda está abrindo.
+- Um clique que falha (disco cheio, pasta sem escrita) não deixa mais a extensão surda com a luz presa.
+- Pede o Hefesto 0.9.5.6 ou mais novo.
 
 ## 1.2.0 (14/11/2026)
 

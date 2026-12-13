@@ -24,10 +24,15 @@ A extensão não traz nem baixa o jogo nem o Hookshot. Do cartucho até o jogo c
   quando a janela ou o processo `hookshot` aparece: a vibração do jogo passa aos dois motores, os gatilhos ganham um
   toque leve e cada controle mantém a cor do jogador. O giroscópio chega ao jogo pelo próprio controle; na máscara
   Xbox, ligue a «Mira Virtual» do controle no Hefesto.
-- **A janela «Configurar».** No «Agora», o Hookshot e o jogo em cor, com o motivo na dica. Na aba Jogo, os
-  «Botões» (Posição ou Nintendo), que valem ao abrir o jogo. Na aba Controles, um cartão por controle, pela cor
-  do plástico, com a Luz, os Gatilhos e a Vibração dele, que só valem com o jogo aberto. Na aba Dump, os quatro
-  passos e o que o Hookshot confere.
+- **A janela «Configurar».** No «Agora», o Hookshot e o jogo em cor, com o motivo na dica. O botão «Jogar» abre
+  o jogo pelo Hefesto, com o ambiente e o perfil do jogo; num Hefesto que ainda não abre o jogo, o «Agora» diz
+  por quê. Na aba Jogo, os «Botões» (Posição ou Nintendo), que valem ao abrir o jogo. Na aba Controles, um
+  cartão por controle, pela cor do plástico, com a Luz, os Gatilhos, a Vibração e a chave «Giroscópio» dele,
+  que só valem com o jogo aberto. Na aba Dump, os quatro passos e o que o Hookshot confere.
+- **O giroscópio por controle.** Com a chave «Giroscópio» desligada, a mira pelo giroscópio fica parada naquele
+  controle enquanto o jogo está aberto, e volta ao fechar o jogo ou ao parar a extensão. A chave vale no controle
+  cuja seção Controles do Hefesto (hoje na aba Jogar) está no modo «Hookshot», o botão que a extensão põe ao
+  lado do «Modo automático»; o perfil do jogo nasce com ele aceso.
 - **De 1 a 4 controles, pelo cabo ou pelo rádio.** Os botões valem para qualquer controle, e o perfil não separa
   controle, modo nem conexão.
 
@@ -38,17 +43,13 @@ hefesto-dualsense4unix mod instalar https://github.com/Hefesto-Team/hefesto-mod-
 hefesto-dualsense4unix mod ligar hookshot
 ```
 
-Também se instala de uma pasta local (`mod instalar /caminho/da/pasta`), e essa nunca se atualiza sozinha.
+Também se instala de uma pasta local (`mod instalar /caminho/da/pasta`), e essa nunca se atualiza sozinha. Pede o
+Hefesto 0.9.5.6 ou mais novo; o de antes recusa a instalação e diz por quê.
 
-O «ligar» roda o `install.sh --yes`, sem sudo. Remover, nesta ordem (o `mod remover` apaga a pasta onde o
-`uninstall.sh` mora):
-
-```bash
-bash ~/.local/share/hefesto-dualsense4unix/mods/hookshot/uninstall.sh
-hefesto-dualsense4unix mod remover hookshot
-```
-
-O `uninstall.sh` desfaz o comando, o atalho, o perfil que ele pôs e os botões, sem tocar no que você mudou depois.
+O «ligar» roda o `install.sh --yes`, sem sudo. O «Remover» da aba roda o `uninstall.sh --yes` (o `desfazer` do
+manifesto) antes de apagar a pasta da extensão: o comando, o atalho, o perfil que ele pôs e os botões saem, sem
+tocar no que você mudou depois. Se o `uninstall.sh` falha, a extensão fica instalada e desligada, e o Hefesto diz
+o motivo. Rodado de novo, sem nada a desfazer, o `uninstall.sh` sai 0.
 
 ## Testes
 
@@ -58,6 +59,9 @@ python3 -m pytest testes
 
 Os testes montam uma casa de mentira e não leem nada da sua. Com o Hefesto no `PYTHONPATH`, eles também conferem o
 manifesto e o perfil contra o próprio Hefesto.
+
+A extensão ainda não foi medida com o jogo de verdade: o que falta medir está em
+[O-QUE-SE-MEDIU](docs/O-QUE-SE-MEDIU.md).
 
 ## Licença
 

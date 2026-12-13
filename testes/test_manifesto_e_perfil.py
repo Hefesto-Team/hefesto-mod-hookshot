@@ -15,6 +15,7 @@ def test_o_manifesto_declara_o_lancador_com_leitor_e_preparo() -> None:
     assert MANIFESTO["processo"]["executar"] == ["python3", "-I", "servidor.py"]
     assert MANIFESTO["permissoes"][0] == "lancador"
     assert MANIFESTO["preparar"] == ["bash", "install.sh", "--yes"]
+    assert MANIFESTO["desfazer"] == ["bash", "uninstall.sh", "--yes"]
     lancador = MANIFESTO["lancador"]
     assert lancador["comandos"] == ["hefesto-hookshot"]
     assert lancador["janelas"] == ["hookshot"]

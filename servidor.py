@@ -364,6 +364,10 @@ async def rodar(ao_nascer: Callable[[Extensao], None] | None = None) -> int:
         diario("sem HEFESTO_MOD_SOCKET e HEFESTO_MOD_FICHA: quem abre esta extensão é o Hefesto")
         return 2
     dados = Path(os.environ["HEFESTO_MOD_DADOS"]) if os.environ.get("HEFESTO_MOD_DADOS") else None
+    fim = asyncio.Event()
+    for sinal in (signal.SIGTERM, signal.SIGINT):
+        with contextlib.suppress(NotImplementedError, RuntimeError):
+            asyncio.get_running_loop().add_signal_handler(sinal, fim.set)
     porta = await Porta.abrir(caminho)
     await porta.pedir("mod.ola", {"ficha": ficha})
     extensao = Extensao(porta, dados)
@@ -377,12 +381,7 @@ async def rodar(ao_nascer: Callable[[Extensao], None] | None = None) -> int:
     if ao_nascer is not None:
         ao_nascer(extensao)
 
-    fim = asyncio.Event()
     codigo = 0
-    laco = asyncio.get_running_loop()
-    for sinal in (signal.SIGTERM, signal.SIGINT):
-        with contextlib.suppress(NotImplementedError, RuntimeError):
-            laco.add_signal_handler(sinal, fim.set)
 
     async def ouvir_a_porta() -> None:
         while await extensao.ao_evento(await porta.eventos.get()):

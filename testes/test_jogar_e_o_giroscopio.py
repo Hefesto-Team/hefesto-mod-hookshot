@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import manifesto_do_hefesto
 from porta_de_mentira import MESA_MISTA, PortaDeMentira, ate, rodar_com_a_porta
 
 import hookshot
@@ -177,13 +178,12 @@ def test_o_perfil_do_jogo_acende_o_modo_e_a_guarda_do_hefesto_deixa_os_quatro(
     from hefesto_dualsense4unix.core.events import EventBus
     from hefesto_dualsense4unix.core.roteador_de_movimento import PESO_DA_MIRA
     from hefesto_dualsense4unix.daemon.subsystems import tato_vivo
-    from hefesto_dualsense4unix.mods.manifesto import ler_manifesto
     from hefesto_dualsense4unix.utils.xdg_paths import profiles_dir
 
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     perfil = json.loads((RAIZ / "perfis" / "hookshot.json").read_text(encoding="utf-8"))
-    assert ["02"] in [m.abas for m in ler_manifesto(RAIZ).modos_de_aba]
+    assert ["02"] in [m.abas for m in manifesto_do_hefesto().modos_de_aba]
     pasta = profiles_dir()
     pasta.mkdir(parents=True, exist_ok=True)
     uniqs = [c["uniq"] for c in MESA_MISTA]

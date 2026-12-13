@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -9,6 +10,8 @@ from conftest import RAIZ, jogo_compilado
 import hookshot
 
 ORIGINAL = "language=pt\npad_a=1\npad_b=0\n"
+MANIFESTO = json.loads((RAIZ / "hefesto-mod.json").read_text(encoding="utf-8"))
+DADOS = ".local/state/hefesto-dualsense4unix/mods/hookshot"
 
 
 def _rodar(script: str, lar: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -46,15 +49,28 @@ def test_o_install_prepara_tudo_e_rodar_de_novo_nao_muda_nada(lar: Path) -> None
     assert "escrito" not in segunda.stdout.replace("controles: ja-preparado", "")
 
 
-def test_o_uninstall_desfaz_o_que_o_install_preparou(lar: Path) -> None:
+def _pelo_manifesto(campo: str, lar: Path) -> subprocess.CompletedProcess[str]:
+    ambiente = {"HOME": str(lar), "PATH": os.environ["PATH"], "LANG": "C.UTF-8",
+                "HEFESTO_MOD_ID": "hookshot", "HEFESTO_MOD_DADOS": str(lar / DADOS)}
+    return subprocess.run(MANIFESTO[campo], cwd=RAIZ, env=ambiente, capture_output=True,
+                          text=True, check=False)
+
+
+def test_o_desfazer_do_manifesto_desfaz_o_que_o_preparar_fez(lar: Path) -> None:
     pasta = jogo_compilado(lar / "Games" / "Hookshot")
     (pasta / hookshot.OPCOES).write_text(ORIGINAL, encoding="utf-8")
+    (lar / DADOS).mkdir(parents=True)
     antes = _arvore(lar)
-    assert _rodar("install.sh", lar).returncode == 0
-    desfeito = _rodar("uninstall.sh", lar)
+    preparo = _pelo_manifesto("preparar", lar)
+    assert preparo.returncode == 0, preparo.stderr
+    assert _arvore(lar) != antes
+    desfeito = _pelo_manifesto("desfazer", lar)
     assert desfeito.returncode == 0, desfeito.stderr
     assert _arvore(lar) == antes
     assert not (lar / ".local/share/hefesto-mod-hookshot").exists()
+    de_novo = _pelo_manifesto("desfazer", lar)
+    assert de_novo.returncode == 0, de_novo.stderr
+    assert _arvore(lar) == antes
 
 
 def test_o_perfil_que_ja_existia_e_de_quem_usa(lar: Path) -> None:

@@ -27,6 +27,7 @@ class PortaDeMentira:
         self.pedidos: list[tuple[str, dict[str, Any]]] = []
         self.escritores: list[asyncio.StreamWriter] = []
         self.modos: dict[str, str] | None = None
+        self.antes_de_responder: Callable[[str], None] | None = None
 
     def de(self, metodo: str) -> list[dict[str, Any]]:
         return [p for m, p in self.pedidos if m == metodo]
@@ -40,6 +41,8 @@ class PortaDeMentira:
             pedido = json.loads(linha)
             metodo, params = pedido["method"], pedido.get("params") or {}
             self.pedidos.append((metodo, params))
+            if self.antes_de_responder is not None:
+                self.antes_de_responder(metodo)
             resultado: Any = {"status": "ok"}
             if (metodo == "mira.ligada" and self.modos is not None
                     and params.get("ligada") is False

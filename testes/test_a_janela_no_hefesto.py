@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 import pytest
-from conftest import RAIZ
+from conftest import RAIZ, manifesto_do_hefesto
 from porta_de_mentira import MESA_MISTA
 
 import janela
@@ -33,15 +33,13 @@ def _validado(retrato: dict[str, Any], escolhas: dict[str, Any] | None = None) -
 
 
 def test_as_abas_sao_jogo_controles_e_dump() -> None:
-    from hefesto_dualsense4unix.mods.manifesto import ler_manifesto
-
-    m = ler_manifesto(RAIZ)
+    m = manifesto_do_hefesto()
     assert [o.grupo for o in m.opcoes] == ["Jogo"]
     assert m.aparelhos_controles is not None and m.aparelhos_controles.grupo == "Controles"
     assert m.pagina is not None and (m.pagina.rotulo, m.pagina.arquivo) == (
         "Dump", "pagina/dump.html")
     assert m.agora == ["conexoes", "linhas", "aparelhos"]
-    assert m.versao == "1.2.0"
+    assert m.versao == "1.3.0"
 
 
 def _rotulos_da_janela() -> list[str]:
