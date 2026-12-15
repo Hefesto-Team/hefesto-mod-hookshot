@@ -13,8 +13,9 @@ import hookshot
 import janela
 import servidor
 
-NA_CENA: dict[str, Any] = {"perfil": "Hookshot", "jogo": None, "controles": [
-    {"jogador": n, "perfil": "Hookshot", "jogo": None} for n in (1, 2, 3, 4)]}
+NA_CENA: dict[str, Any] = {"perfil": "Hookshot", "jogo": janela.JOGO_NA_PORTA, "controles": [
+    {"jogador": n, "perfil": "Hookshot", "jogo": janela.JOGO_NA_PORTA}
+    for n in (1, 2, 3, 4)]}
 FORA_DE_CENA: dict[str, Any] = {"perfil": "Padrão", "jogo": None, "controles": []}
 RAIZ = Path(__file__).resolve().parents[1]
 

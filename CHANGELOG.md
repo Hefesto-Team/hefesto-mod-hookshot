@@ -1,5 +1,10 @@
 # Mudanças
 
+## Não lançado
+
+- A extensão reconhece o jogo aberto pela janela do jogo, que o Hefesto diz no `perfil.trocou`, e não mais pelo nome do perfil: renomeado o perfil do Hookshot, a Luz, os Gatilhos, a Vibração e o Giroscópio continuam valendo.
+- Num Hefesto que ainda não diz o jogo, com o perfil «Hookshot» em cena, o «Agora» mostra «Jogo aberto: Este Hefesto não diz o jogo».
+
 ## 1.3.0 (13/12/2026)
 
 - O «Remover» da aba desfaz o preparo: saem o comando, o atalho, o perfil e os botões do `hookshot_options.ini`. O que você mudou depois fica. Se algo falha, a extensão continua instalada e desligada, e diz o motivo.

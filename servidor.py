@@ -43,7 +43,7 @@ class RecusaDaPorta(RuntimeError):
 
 
 METODO_DESCONHECIDO = -32601
-JOGO = {"chave": "hookshot-ocarina-of-time",
+JOGO = {"chave": janela.CHAVE_DO_JOGO,
         "nome": "The Legend of Zelda: Ocarina of Time (Hookshot)",
         "abrir": ["hefesto-hookshot"], "janela": "hookshot"}
 
@@ -121,6 +121,7 @@ class Extensao:
         self._vibrou: dict[str, tuple[float, tuple[int, int]]] = {}
         self.pedidos: set[tuple[str, str]] = set()
         self.recusa_do_jogar: str | None = None
+        self.aviso_do_perfil: str | None = None
         self.ler_o_retrato()
 
     def _ler_as_escolhas(self) -> dict[str, dict[str, Any]]:
@@ -166,7 +167,8 @@ class Extensao:
         return True
 
     def estado(self) -> dict[str, Any]:
-        return janela.estado(self.controles, self.escolhas, self.retrato, self.recusa_do_jogar)
+        return janela.estado(self.controles, self.escolhas, self.retrato, self.recusa_do_jogar,
+                             self.aviso_do_perfil)
 
     async def publicar(self) -> None:
         await self.porta.pedir("acessorios.estado", self.estado())
@@ -298,6 +300,10 @@ class Extensao:
         await self._mostrar()
 
     async def o_perfil_trocou(self, dados: dict[str, Any]) -> None:
+        aviso = janela.aviso_do_perfil(dados)
+        if aviso != self.aviso_do_perfil:
+            self.aviso_do_perfil = aviso
+            await self._mostrar()
         agora = janela.em_cena(dados)
         if agora != self.em_cena:
             self.em_cena = agora

@@ -18,8 +18,8 @@ from porta_de_mentira import (
 
 import janela
 
-NA_CENA: dict[str, Any] = {"perfil": "Hookshot", "jogo": None, "controles": [
-    {"jogador": n, "perfil": "Hookshot", "jogo": None} for n in (1, 2, 3, 4)]}
+NA_CENA: dict[str, Any] = {"perfil": "Meu Zelda", "jogo": janela.JOGO_NA_PORTA, "controles": [
+    {"jogador": n, "perfil": "Meu Zelda", "jogo": janela.JOGO_NA_PORTA} for n in (1, 2, 3, 4)]}
 FORA_DE_CENA: dict[str, Any] = {"perfil": "Padrão", "jogo": None, "controles": []}
 
 
@@ -221,3 +221,35 @@ def test_o_controle_que_chega_ganha_cartao(tmp_path: Path,
         await ate(lambda: len(porta.ultimo_estado()["aparelhos"]) == 2)
 
     rodar_com_a_porta(tmp_path, monkeypatch, corpo, controles=MESA_MISTA[:1])
+
+
+def test_o_jogo_em_cena_vale_pelo_jogo_e_nao_pelo_nome_do_perfil() -> None:
+    assert janela.em_cena(NA_CENA)
+    so_um = {"perfil": "Padrão", "jogo": None, "controles": [
+        {"jogador": 1, "perfil": "Padrão", "jogo": None},
+        {"jogador": 2, "perfil": "Outro", "jogo": janela.JOGO_NA_PORTA}]}
+    assert janela.em_cena(so_um)
+    pelo_nome = {"perfil": "Hookshot", "jogo": None, "controles": [
+        {"jogador": 1, "perfil": "Hookshot", "jogo": None}]}
+    assert not janela.em_cena(pelo_nome)
+    assert not janela.em_cena({**NA_CENA, "jogo": "jogo:outra:hookshot-ocarina-of-time",
+                               "controles": []})
+    assert not janela.em_cena(FORA_DE_CENA)
+
+
+def test_o_perfil_de_outro_nome_liga_a_luz_e_o_do_nome_sem_o_jogo_avisa(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    sem_o_campo = {"perfil": "Hookshot", "jogo": None, "controles": [
+        {"jogador": n, "perfil": "Hookshot", "jogo": None} for n in (1, 2, 3, 4)]}
+    aviso = {"rotulo": "Jogo aberto", "valor": janela.SEM_O_JOGO}
+
+    async def corpo(porta: PortaDeMentira, ext: Any) -> None:
+        await ate(lambda: bool(porta.de("acessorios.estado")))
+        await porta.evento("perfil.trocou", sem_o_campo, "perfil.jogo")
+        await ate(lambda: aviso in porta.ultimo_estado()["linhas"])
+        assert not ext.em_cena
+        await porta.evento("perfil.trocou", NA_CENA, "perfil.jogo")
+        await ate(lambda: ext.em_cena)
+        await ate(lambda: aviso not in porta.ultimo_estado()["linhas"])
+
+    rodar_com_a_porta(tmp_path, monkeypatch, corpo)

@@ -5,6 +5,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 PERFIL_DO_JOGO = "Hookshot"
+CHAVE_DO_JOGO = "hookshot-ocarina-of-time"
+JOGO_NA_PORTA = f"jogo:hookshot:{CHAVE_DO_JOGO}"
 SHA_DO_APPIMAGE_CONHECIDO = "c0b2e958ae00dc560072154f890b9be422724abd9bb522d6afd9922788b86e02"
 VERSAO_DO_APPIMAGE_CONHECIDO = "v2.1.0"
 NOME_SEM_COR = "DualSense"
@@ -28,6 +30,7 @@ DICA_DA_VIBRACAO = "Forte: a vibração do jogo uma vez e meia neste controle"
 DICA_DO_GIRO = "Desligado: a mira pelo giroscópio fica parada neste controle com o jogo aberto"
 ACAO_DE_JOGAR = "jogar"
 SEM_O_ABRIR = "Este Hefesto não abre o jogo"
+SEM_O_JOGO = "Este Hefesto não diz o jogo"
 
 
 def ident(uniq: str) -> str:
@@ -123,9 +126,12 @@ def conexoes(retrato: Mapping[str, Any]) -> list[dict[str, Any]]:
              "estado": jogo[0], "motivo": jogo[1]}]
 
 
-def linhas(retrato: Mapping[str, Any], recusa: str | None = None) -> list[dict[str, str]]:
+def linhas(retrato: Mapping[str, Any], recusa: str | None = None,
+           aviso: str | None = None) -> list[dict[str, str]]:
     casa = str(retrato.get("casa") or "")
     saida = [{"rotulo": "Jogar", "valor": recusa[:40]}] if recusa else []
+    if aviso:
+        saida.append({"rotulo": "Jogo aberto", "valor": aviso[:40]})
     pasta = retrato.get("pasta")
     if isinstance(pasta, str) and pasta:
         saida.append({"rotulo": "Pasta", "valor": _curto(pasta, casa)})
@@ -140,17 +146,24 @@ def linhas(retrato: Mapping[str, Any], recusa: str | None = None) -> list[dict[s
 
 
 def estado(controles: Sequence[Mapping[str, Any]], escolhas: Mapping[str, Mapping[str, Any]],
-           retrato: Mapping[str, Any], recusa: str | None = None) -> dict[str, Any]:
+           retrato: Mapping[str, Any], recusa: str | None = None,
+           aviso: str | None = None) -> dict[str, Any]:
     return {"ligado": True, "nivel": 0, "perfil": None,
             "aparelhos": aparelhos(controles, escolhas),
-            "conexoes": conexoes(retrato), "linhas": linhas(retrato, recusa)[:6]}
+            "conexoes": conexoes(retrato), "linhas": linhas(retrato, recusa, aviso)[:6]}
+
+
+def _dos_controles(dados: Mapping[str, Any], campo: str) -> list[Any]:
+    return [c.get(campo) for c in dados.get("controles") or [] if isinstance(c, dict)]
 
 
 def em_cena(dados: Mapping[str, Any]) -> bool:
-    if dados.get("perfil") == PERFIL_DO_JOGO:
-        return True
-    return any(isinstance(c, dict) and c.get("perfil") == PERFIL_DO_JOGO
-               for c in dados.get("controles") or [])
+    return JOGO_NA_PORTA in [dados.get("jogo"), *_dos_controles(dados, "jogo")]
+
+
+def aviso_do_perfil(dados: Mapping[str, Any]) -> str | None:
+    com_o_nome = PERFIL_DO_JOGO in [dados.get("perfil"), *_dos_controles(dados, "perfil")]
+    return SEM_O_JOGO if com_o_nome and not em_cena(dados) else None
 
 
 def rgb(cor: str) -> list[int]:
