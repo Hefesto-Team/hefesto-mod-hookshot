@@ -18,6 +18,7 @@ AQUI = Path(__file__).resolve().parent
 if str(AQUI) not in sys.path:
     sys.path.insert(0, str(AQUI))
 
+import hookshot  # noqa: E402
 import janela  # noqa: E402
 
 TOPICOS = ["conexao", "perfil.jogo", "jogo.vibracao", "modo.aba"]
@@ -43,7 +44,7 @@ class RecusaDaPorta(RuntimeError):
 
 
 METODO_DESCONHECIDO = -32601
-JOGO = {"chave": janela.CHAVE_DO_JOGO,
+JOGO = {"chave": hookshot.CHAVE_DO_JOGO,
         "nome": "The Legend of Zelda: Ocarina of Time (Hookshot)",
         "abrir": ["hefesto-hookshot"], "janela": "hookshot"}
 

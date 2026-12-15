@@ -4,9 +4,10 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from hookshot import CHAVE_DO_JOGO, ID_DA_EXTENSAO
+
 PERFIL_DO_JOGO = "Hookshot"
-CHAVE_DO_JOGO = "hookshot-ocarina-of-time"
-JOGO_NA_PORTA = f"jogo:hookshot:{CHAVE_DO_JOGO}"
+JOGO_NA_PORTA = f"jogo:{ID_DA_EXTENSAO}:{CHAVE_DO_JOGO}"
 SHA_DO_APPIMAGE_CONHECIDO = "c0b2e958ae00dc560072154f890b9be422724abd9bb522d6afd9922788b86e02"
 VERSAO_DO_APPIMAGE_CONHECIDO = "v2.1.0"
 NOME_SEM_COR = "DualSense"
@@ -162,8 +163,10 @@ def em_cena(dados: Mapping[str, Any]) -> bool:
 
 
 def aviso_do_perfil(dados: Mapping[str, Any]) -> str | None:
-    com_o_nome = PERFIL_DO_JOGO in [dados.get("perfil"), *_dos_controles(dados, "perfil")]
-    return SEM_O_JOGO if com_o_nome and not em_cena(dados) else None
+    entradas = [dados, *(c for c in dados.get("controles") or [] if isinstance(c, dict))]
+    sem_o_jogo = any(e.get("perfil") == PERFIL_DO_JOGO and e.get("em_cena") is True
+                     and not e.get("jogo") for e in entradas)
+    return SEM_O_JOGO if sem_o_jogo and not em_cena(dados) else None
 
 
 def rgb(cor: str) -> list[int]:

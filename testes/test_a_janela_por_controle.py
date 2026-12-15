@@ -239,9 +239,17 @@ def test_o_jogo_em_cena_vale_pelo_jogo_e_nao_pelo_nome_do_perfil() -> None:
 
 def test_o_perfil_de_outro_nome_liga_a_luz_e_o_do_nome_sem_o_jogo_avisa(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    sem_o_campo = {"perfil": "Hookshot", "jogo": None, "controles": [
-        {"jogador": n, "perfil": "Hookshot", "jogo": None} for n in (1, 2, 3, 4)]}
+    sem_o_campo = {"perfil": "Hookshot", "jogo": None, "em_cena": True, "controles": [
+        {"jogador": n, "perfil": "Hookshot", "jogo": None, "em_cena": True}
+        for n in (1, 2, 3, 4)]}
     aviso = {"rotulo": "Jogo aberto", "valor": janela.SEM_O_JOGO}
+    escolhido_sem_jogo = {"perfil": "Hookshot", "jogo": None, "em_cena": False, "controles": [
+        {"jogador": n, "perfil": "Hookshot", "jogo": None, "em_cena": False} for n in (1, 2)]}
+    assert janela.aviso_do_perfil(escolhido_sem_jogo) is None
+    so_no_p2 = {"perfil": "Padrão", "jogo": None, "em_cena": True, "controles": [
+        {"jogador": 1, "perfil": "Padrão", "jogo": None, "em_cena": True},
+        {"jogador": 2, "perfil": "Hookshot", "jogo": None, "em_cena": True}]}
+    assert janela.aviso_do_perfil(so_no_p2) == janela.SEM_O_JOGO
 
     async def corpo(porta: PortaDeMentira, ext: Any) -> None:
         await ate(lambda: bool(porta.de("acessorios.estado")))
